@@ -8,6 +8,8 @@ Strategy:
     scales (0.95, 0.90, 0.85, 0.80) until it fits or we hit the floor.
   - Floor at 0.80: below that, text is too small for a real CV. If 0.80 still
     doesn't fit, the content is genuinely a 2-page CV — output it as 2 pages.
+  - Then rewrite the text layer in standard Helvetica (needs PyMuPDF) - see
+    standardize_fonts() for why.
 
 Usage:
   python3 html_to_pdf.py <input.html> <output.pdf>
@@ -25,7 +27,7 @@ import sys
 from pathlib import Path
 
 # Auto-scale ladder (high → low). 0.80 is the readability floor.
-SCALE_LADDER = [1.0, 0.95, 0.90, 0.85, 0.80]
+SCALE_LADDER = [1.0, 0.975, 0.95, 0.925, 0.90, 0.875, 0.85, 0.825, 0.80]
 
 
 def import_playwright():
@@ -63,15 +65,79 @@ def render_pdf(html_path: Path, scale: float, sync_playwright) -> bytes:
         page.goto(url, wait_until="networkidle")
         # Print media to honor any @media print rules in the template.
         page.emulate_media(media="print")
-        pdf_bytes = page.pdf(
+        pdf_opts = dict(
             format="A4",
             print_background=True,
             margin={"top": "0", "right": "0", "bottom": "0", "left": "0"},
             prefer_css_page_size=True,
             scale=scale,
         )
+        try:
+            # Tagged PDF: adds a structure tree (headings, lists, reading order)
+            # that structure-aware ATS parsers and screen readers use.
+            # Needs Playwright >= 1.42; older versions don't accept the kwarg.
+            pdf_bytes = page.pdf(tagged=True, **pdf_opts)
+        except TypeError:
+            pdf_bytes = page.pdf(**pdf_opts)
         browser.close()
     return pdf_bytes
+
+
+def standardize_fonts(pdf_bytes: bytes) -> bytes | None:
+    """Rewrite the text layer in the standard PDF Helvetica fonts.
+
+    Chromium embeds every font - even Arial - as a Type0 / CIDFontType2 font
+    with Identity-H encoding. Many ATS parsers read that fine, but some
+    reject the file outright ("non-standard font", e.g. ResumeGo). The fix:
+    keep Chromium's layout and graphics, remove its text, and write every text
+    run back at the same position in base-14 Helvetica (WinAnsi, the most
+    widely supported font a PDF can carry). The template lays out in Arial,
+    which is metric-compatible with Helvetica, so the swap moves nothing.
+
+    Runs are re-inserted in content-stream order, so reading order is kept.
+    Returns None (caller keeps the Chromium PDF) if PyMuPDF is missing or a
+    character falls outside WinAnsi.
+    """
+    try:
+        import pymupdf
+    except ImportError:
+        return None
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    for page in doc:
+        spans = [s for b in page.get_text("rawdict", sort=False)["blocks"]
+                 for line in b.get("lines", []) for s in line["spans"] if s["chars"]]
+        for s in spans:
+            try:
+                "".join(ch["c"] for ch in s["chars"]).encode("cp1252")
+            except UnicodeEncodeError:
+                return None
+        links = page.get_links()
+        page.add_redact_annot(page.rect)
+        page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE,
+                              graphics=pymupdf.PDF_REDACT_LINE_ART_NONE,
+                              text=pymupdf.PDF_REDACT_TEXT_REMOVE)
+        for s in spans:
+            bold = bool(s["flags"] & 16) or "Bold" in s["font"]
+            italic = bool(s["flags"] & 2) or "Italic" in s["font"] or "Oblique" in s["font"]
+            font = {(False, False): "helv", (True, False): "hebo",
+                    (False, True): "heit", (True, True): "hebi"}[(bold, italic)]
+            c = s["color"]
+            color = ((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255)
+            # One word (with its trailing space) at a time, each at Chromium's
+            # own origin: Chromium's hinted advances are slightly narrower than
+            # Helvetica's, and over a whole run the drift eats the next gap.
+            word = []
+            for ch in s["chars"] + [None]:
+                if word and (ch is None or (ch["c"] != " " and word[-1]["c"] == " ")):
+                    page.insert_text(word[0]["origin"], "".join(w["c"] for w in word),
+                                     fontname=font, fontsize=s["size"], color=color)
+                    word = []
+                if ch is not None:
+                    word.append(ch)
+        if len(page.get_links()) < len(links):
+            for link in links:
+                page.insert_link(link)
+    return doc.tobytes(garbage=3, deflate=True)
 
 
 def convert(html_path: Path, output_path: Path, target_pages: int = 1,
@@ -126,9 +192,20 @@ def main():
               file=sys.stderr)
         sys.exit(4)
 
+    std = standardize_fonts(args.output.read_bytes())
+    if std is not None:
+        args.output.write_bytes(std)
+        font_note = "standard Helvetica text"
+    else:
+        font_note = "Chromium-embedded fonts"
+        print("  WARNING: text left in Chromium's embedded (Type0) fonts, which some ATS "
+              "parsers reject. Install PyMuPDF (pip install pymupdf) and re-run; if it is "
+              "installed, a character outside Windows-1252 is blocking the rewrite.",
+              file=sys.stderr)
+
     size_kb = args.output.stat().st_size / 1024
     print(f"Wrote {args.output} — {pages} page{'s' if pages != 1 else ''} "
-          f"at scale {scale:.2f} ({size_kb:.1f} KB)")
+          f"at scale {scale:.2f}, {font_note} ({size_kb:.1f} KB)")
 
     # Only warn about overflow when auto-scaling was active. When the user
     # forced a scale, they accepted whatever page count it produces.

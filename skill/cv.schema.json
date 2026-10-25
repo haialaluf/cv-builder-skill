@@ -37,7 +37,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "The visible label. E.g. 'maya@example.com', '+972 50 123 4567', 'Tel Aviv, IL', '/in/mayachen'.",
+            "description": "The visible label. E.g. 'maya@example.com', '+972 50 123 4567', 'Tel Aviv, IL', 'linkedin.com/in/mayachen'. Social profiles use the URL without scheme so ATS parsers recognise them.",
             "minLength": 1
           },
           "icon": {
@@ -66,6 +66,7 @@
           "company":   { "type": "string", "description": "Employer name." },
           "url":       { "type": "string", "format": "uri", "description": "Company website URL. Optional. When present, the company name renders as a link." },
           "location":  { "type": "string", "description": "Office location or 'Remote'. Optional." },
+          "employmentType": { "type": "string", "description": "Optional. Omit for full-time. 'Part-time', 'Freelance', 'Contract', etc. Rendered in brackets after the title. Required in practice for any role that overlaps another, so concurrent work doesn't read as two full-time jobs." },
           "startDate": { "type": "string", "description": "Year or 'Month YYYY'. E.g. 2023 or Jan 2023" },
           "endDate":   { "type": "string", "description": "Year, 'Month YYYY', or 'Present'." },
           "tagline":   { "type": "string", "description": "Optional one-line tagline under the role title, JD-customised. The single strongest tailoring lever — emphasise the aspect of the role most relevant to the target JD. E.g. 'Built developer tools for internal engineering teams'. Plain text." },
@@ -89,13 +90,14 @@
       "description": "Degrees and certifications, most-recent first.",
       "items": {
         "type": "object",
-        "required": ["degree", "school", "startDate", "endDate"],
+        "required": ["degree", "school"],
         "additionalProperties": false,
         "properties": {
-          "degree":    { "type": "string", "description": "Full degree name. E.g. B.Sc. Computer Science" },
+          "degree":    { "type": "string", "description": "Full degree name. E.g. 'Bachelor of Science (B.Sc.) in Computer Science'" },
           "school":    { "type": "string", "description": "Institution name." },
-          "startDate": { "type": "string", "description": "Year. E.g. 2014" },
-          "endDate":   { "type": "string", "description": "Year or 'Present'." },
+          "location":  { "type": "string", "description": "City, country. Optional." },
+          "startDate": { "type": "string", "description": "Optional and usually omitted - graduation year alone is the convention." },
+          "endDate":   { "type": "string", "description": "Graduation year or 'Present'. Optional: omit once graduation is 10+ years ago (age signal)." },
           "note":      { "type": "string", "description": "Optional honours, thesis title, or GPA note." }
         }
       }

@@ -195,9 +195,11 @@ function render(template, data) {
         const val = resolvePath(ctx, tok.v);
         if (opener === "each") {
           if (Array.isArray(val)) {
-            for (const item of val) {
-              out += walk(innerStart, innerEnd, [item, ...ctx]);
-            }
+            // Loop frame: {{#if _sep}} is true from the 2nd item on, for
+            // real separators ("a, b, c") between inline items.
+            val.forEach((item, idx) => {
+              out += walk(innerStart, innerEnd, [item, { _sep: idx > 0 }, ...ctx]);
+            });
           }
         } else if (opener === "if") {
           if (isTruthy(val)) out += walk(innerStart, innerEnd, ctx);
@@ -213,7 +215,23 @@ function render(template, data) {
     return out;
   }
 
-  return walk(0, tokens.length, [data]);
+  return keepHyphenatedWords(walk(0, tokens.length, [data]));
+}
+
+// ATS: a line break at a hyphen ("cybercrime-\nunderground") extracts as two
+// tokens, so a JD keyword like "real-time" stops matching. Wrap every
+// hyphenated word in a no-wrap span - only in <body> text, never inside tags
+// or <style>. (A U+2011 non-breaking hyphen would also stop the wrap, but it
+// extracts as U+2011, not "-", and breaks keyword matching itself.)
+function keepHyphenatedWords(html) {
+  const at = html.indexOf("<body");
+  if (at < 0) return html;
+  const body = html.slice(at).split(/(<[^>]*>)/).map(part =>
+    part.startsWith("<") ? part
+      : part.replace(/[A-Za-z0-9.+#]+(?:-[A-Za-z0-9.+#]+)+/g,
+                     w => `<span style="white-space:nowrap">${w}</span>`)
+  ).join("");
+  return html.slice(0, at) + body;
 }
 
 // Export for both Node.js and browser global usage.

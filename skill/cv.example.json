@@ -1,15 +1,15 @@
 {
   "name": "Maya Chen",
   "headline": "Senior Product Engineer — full-stack & platform",
-  "summary": "Product-minded engineer with 8 years building consumer and developer-facing software at startups (Series A–C). Comfortable owning a feature end-to-end — from user research and API design through deployment and post-launch metrics. Looking for a role where I can keep shipping product but also help shape the engineering culture as the team scales.",
+  "summary": "Product-minded engineer with 8 years building consumer and developer-facing software at startups (Series A–C). Owns features end-to-end — from user research and API design through deployment and post-launch metrics — and helped scale a team from 6 to 14 engineers.",
 
   "contact": [
-    { "name": "+972 50 123 4567",  "icon": "phone" },
+    { "name": "+972 50 123 4567",  "icon": "phone",    "link": "tel:+972501234567" },
     { "name": "maya@example.com",  "icon": "email",    "link": "mailto:maya@example.com" },
     { "name": "Tel Aviv, IL",      "icon": "location" },
     { "name": "mayachen.dev",      "icon": "website",  "link": "https://mayachen.dev" },
-    { "name": "/in/mayachen",      "icon": "linkedin", "link": "https://linkedin.com/in/mayachen" },
-    { "name": "@mayachen",         "icon": "github",   "link": "https://github.com/mayachen" }
+    { "name": "linkedin.com/in/mayachen",      "icon": "linkedin", "link": "https://linkedin.com/in/mayachen" },
+    { "name": "github.com/mayachen",         "icon": "github",   "link": "https://github.com/mayachen" }
   ],
 
   "experience": [
@@ -64,7 +64,7 @@
     {
       "degree": "B.Sc. Computer Science",
       "school": "Tel Aviv University",
-      "startDate": "2014",
+      "location": "Tel Aviv, IL",
       "endDate": "2018",
       "note": "Magna cum laude. Thesis on CRDTs for collaborative editing."
     }

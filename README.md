@@ -43,6 +43,8 @@ strong *framing* of real facts, never fabrication.
   ```bash
   pip install playwright && playwright install chromium
   ```
+- **pypdf** — used by `ats_check.py` to verify the PDF parses correctly in
+  applicant tracking systems (`pip install pypdf`)
 
 If Playwright isn't available you can still render the HTML and print to PDF from
 a browser (Cmd/Ctrl+P → Save as PDF), but the auto-fit-to-one-page step needs it.
@@ -118,7 +120,7 @@ cv-builder/
 │   ├── cv.schema.json      # JSON schema every cv.json validates against
 │   ├── cv.example.json     # a complete, valid example CV
 │   ├── render.js           # tiny Mustache-flavored template renderer (Node, zero deps)
-│   ├── template.html       # the default CV template (two-column, print-ready)
+│   ├── template.html       # the default CV template (single-column, ATS-safe, print-ready)
 │   └── html_to_pdf.py      # HTML -> PDF with auto-fit-to-one-page (Playwright)
 ├── examples/               # the example CV, rendered to HTML / PDF / PNG
 ├── CONTRIBUTING.md         # how to contribute — especially new templates

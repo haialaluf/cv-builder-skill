@@ -64,6 +64,8 @@ Before rendering, `render.js` enriches the data:
 - `data._primaryContact` — contact entries that aren't social (email, phone,
   location, website).
 - `data._socialContact` — social entries (linkedin, github, x, stackoverflow).
+- `_sep` — inside `{{#each}}`, true from the second item on, for real
+  separators between inline items: `{{#if _sep}}, {{/if}}`.
 
 Iterate `contact` for everything, or the split arrays for a two-zone header.
 
@@ -80,6 +82,12 @@ CVs are printed. Your template should:
 - Survive the auto-scaler in `html_to_pdf.py`, which shrinks the page from
   `1.00` down to `0.80` to fit one page. Design for `1.00`; let the scaler
   handle overflow.
+- Be ATS-safe — see "ATS-safe output" in `skill/SKILL.md`. In short: one
+  column, no `position` / `z-index` / `transform` / `opacity` / `filter` on
+  text or its ancestors, Arial as the font (the PDF step rewrites it to
+  standard Helvetica), no `font-variant-numeric` / `font-feature-settings` or
+  `letter-spacing`, a real space or separator between inline items, and no
+  icon-only links.
 
 [`skill/template.html`](skill/template.html) is the reference — read it before
 writing your own.
@@ -90,9 +98,11 @@ writing your own.
 node -e "const {render}=require('./skill/render.js'),fs=require('fs');\
 fs.writeFileSync('/tmp/out.html', render(fs.readFileSync('./skill/YOUR-TEMPLATE.html','utf8'), require('./skill/cv.example.json')))"
 python3 skill/html_to_pdf.py /tmp/out.html /tmp/out.pdf
+python3 skill/ats_check.py /tmp/out.pdf --cv skill/cv.example.json
 ```
 
-Check it renders the example cleanly at scale ≥ 0.90 on one page.
+Check it renders the example cleanly at scale ≥ 0.90 on one page, and that
+`ats_check.py` reports 0 fail.
 
 ### 6. Wire it up
 
