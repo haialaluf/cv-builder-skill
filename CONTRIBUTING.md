@@ -7,8 +7,8 @@ welcome.
 ## Getting set up
 
 ```bash
-git clone https://github.com/haialaluf/cv-builder.git
-cd cv-builder
+git clone https://github.com/haialaluf/cv-builder-skill.git
+cd cv-builder-skill
 ln -s "$(pwd)/skill" ~/.claude/skills/cv-builder   # symlink so edits go live
 pip install playwright && playwright install chromium
 ```

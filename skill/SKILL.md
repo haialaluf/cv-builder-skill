@@ -632,7 +632,7 @@ python3 $SKILL_DIR/ats_check.py {FirstLast}_{Company}_Resume.pdf --cv cv-{slug}.
 ## Phase 5 — Packaging
 
 This SKILL.md plus the renderer, templates, and schema form an installable skill,
-distributed as an open-source repository: https://github.com/haialaluf/cv-builder
+distributed as an open-source repository: https://github.com/haialaluf/cv-builder-skill
 
 Installation, usage, and contribution guidance (including how to add new
 templates) live in that repo's `README.md` and `CONTRIBUTING.md`.
