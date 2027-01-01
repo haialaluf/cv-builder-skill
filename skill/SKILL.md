@@ -627,7 +627,7 @@ python3 $SKILL_DIR/ats_check.py {FirstLast}_{Company}_Resume.pdf --cv cv-{slug}.
 
 `html_to_pdf.py` also writes a tagged PDF (structure tree), which structure-aware parsers and screen readers use.
 
-`cv_lint.py` (Step 3.6 step 9) needs only Python 3. Requirements: Node, Python 3, Playwright + Chromium for PDF (`pip install playwright && playwright install chromium`), PyMuPDF for the standard-font rewrite (`pip install pymupdf`), and `pypdf` for the ATS check (`pip install pypdf`; falls back to poppler's `pdftotext` if installed).
+`cv_lint.py` (Step 3.6 step 9) needs only Python 3. Requirements: Node, Python 3, Playwright + Chromium for PDF (`pip install playwright && python3 -m playwright install chromium`; if the download is blocked, as in some cloud sandboxes, go on: `html_to_pdf.py` uses any Chromium, Chrome or Edge already installed), PyMuPDF for the standard-font rewrite (`pip install pymupdf`), and `pypdf` for the ATS check (`pip install pypdf`; falls back to poppler's `pdftotext` if installed).
 
 ## Phase 5 — Packaging
 

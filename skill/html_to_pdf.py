@@ -23,6 +23,9 @@ Exit codes:
   4  conversion failed (Chromium error)
 """
 import argparse
+import os
+import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -36,7 +39,7 @@ def import_playwright():
         return sync_playwright
     except ImportError:
         print("ERROR: playwright is not installed.", file=sys.stderr)
-        print("  Install:  pip install playwright && playwright install chromium",
+        print("  Install:  pip install playwright && python3 -m playwright install chromium",
               file=sys.stderr)
         print("  Or use browser fallback: open the HTML and Cmd/Ctrl+P → Save as PDF",
               file=sys.stderr)
@@ -47,7 +50,6 @@ def count_pages(pdf_bytes: bytes) -> int:
     """Count pages in a PDF byte string. Uses /Count in the page tree, fallback to /Type /Page."""
     # Robust enough for our use; pypdf would also work but we want no extra deps.
     # /Count in the root /Pages object is the canonical answer.
-    import re
     # Look for /Type /Pages ... /Count N
     m = re.search(rb"/Type\s*/Pages[^/]*/Count\s+(\d+)", pdf_bytes)
     if m:
@@ -56,11 +58,61 @@ def count_pages(pdf_bytes: bytes) -> int:
     return len(re.findall(rb"/Type\s*/Page[^s]", pdf_bytes))
 
 
+def installed_browsers() -> list[str]:
+    """Chromium-family browsers already on this machine, best candidate first."""
+    roots = [os.environ.get("PLAYWRIGHT_BROWSERS_PATH"),
+             Path.home() / "Library/Caches/ms-playwright",
+             Path.home() / ".cache/ms-playwright",
+             Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "ms-playwright"]
+    names = {"chrome", "chrome.exe", "headless_shell", "headless_shell.exe",
+             "chrome-headless-shell", "chrome-headless-shell.exe",
+             "Chromium", "Google Chrome for Testing"}
+    found = []
+    for root in roots:
+        if not root or not Path(root).is_dir():
+            continue
+        builds = [(int(m.group(1)), d) for d in Path(root).iterdir()
+                  if (m := re.fullmatch(r"chromium(?:_headless_shell)?-(\d+)", d.name))]
+        for _, build in sorted(builds, key=lambda b: b[0], reverse=True):
+            for pattern in ("*/*", "*/*.app/Contents/MacOS/*"):
+                found += [f for f in sorted(build.glob(pattern)) if f.name in names]
+    found += [shutil.which(n) for n in ("chromium", "chromium-browser", "google-chrome",
+                                        "google-chrome-stable", "chrome", "msedge")]
+    found += ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+              "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"]
+    for base in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+        if os.environ.get(base):
+            found += [Path(os.environ[base]) / "Google/Chrome/Application/chrome.exe",
+                      Path(os.environ[base]) / "Microsoft/Edge/Application/msedge.exe"]
+    return list(dict.fromkeys(
+        str(f) for f in found if f and Path(f).is_file() and os.access(f, os.X_OK)))
+
+
+def launch_browser(p):
+    """Launch Playwright's own Chromium, or any installed one if it is missing.
+
+    Each Playwright release looks for one exact Chromium build. Where that build
+    can't be downloaded (e.g. cloud sandboxes that block the download host but
+    ship another build), a nearby version prints the same PDF.
+    """
+    try:
+        return p.chromium.launch()
+    except Exception as e:
+        if "Executable doesn't exist" not in str(e):
+            raise
+        for path in installed_browsers():
+            try:
+                return p.chromium.launch(executable_path=path)
+            except Exception:
+                continue
+        raise
+
+
 def render_pdf(html_path: Path, scale: float, sync_playwright) -> bytes:
     """Render the HTML to PDF bytes at the given scale."""
     url = html_path.resolve().as_uri()
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch_browser(p)
         page = browser.new_page()
         page.goto(url, wait_until="networkidle")
         # Print media to honor any @media print rules in the template.

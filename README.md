@@ -41,7 +41,7 @@ strong *framing* of real facts, never fabrication.
 - **Python** 3.10+ — runs the PDF converter (`html_to_pdf.py`)
 - **Playwright + Chromium** — headless rendering for the PDF step:
   ```bash
-  pip install playwright && playwright install chromium
+  pip install playwright && python3 -m playwright install chromium
   ```
 - **pypdf** — used by `ats_check.py` to verify the PDF parses correctly in
   applicant tracking systems (`pip install pypdf`)

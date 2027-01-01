@@ -10,7 +10,7 @@ welcome.
 git clone https://github.com/haialaluf/cv-builder-skill.git
 cd cv-builder-skill
 ln -s "$(pwd)/skill" ~/.claude/skills/cv-builder   # symlink so edits go live
-pip install playwright && playwright install chromium
+pip install playwright && python3 -m playwright install chromium
 ```
 
 Render the bundled example to check your toolchain works:
